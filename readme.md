@@ -64,7 +64,7 @@ The downstream index recommendation study uses PostgreSQL, Dexter, and HypoPG.
 | Operating System | Ubuntu 20.04 |
 | PostgreSQL | 13.20 |
 | Dexter | 0.5.6 (project source archive) |
-| HypoPG | Historical installation version not recorded |
+| HypoPG | 1.4.1 (public installation configuration) |
 
 Related dependencies:
 
@@ -76,7 +76,7 @@ The Dexter source archive corresponds to commit:
 
 `7e6db1a11416677f37624a765d136b4fccf6dce6`
 
-The exact installed Dexter and HypoPG versions on the original replay host remain unverified.
+The public installation configuration follows the bundled Dexter installation instructions for HypoPG 1.4.1; the original replay host version was not recorded.
 
 ---
 
@@ -121,8 +121,8 @@ config = {
     "less": "False",
     "QPS": "False",
 
-    "window_size": 16,
-    "prediction_length": 16,
+    "window_size": 32,
+    "prediction_length": 32,
     "batch_size": 64,
 
     "learning_rate": 2e-4,
@@ -156,6 +156,7 @@ config = {
 | `Forecaster/util/` | Utilities and time features |
 | `Forecaster/saved_models/` | Model checkpoints |
 | `processed/` | Preprocessed dataset directory |
+| `BusTracker-sim/` | Simulation workload and replay instructions |
 | `Forecaster/run.py` | Main execution script |
 | `requirements.txt` | Pinned Python dependencies |
 | `readme.md` | Installation and reproduction instructions |
@@ -202,6 +203,8 @@ The framework supports:
 
 ### Forecast-Assisted Index Recommendation
 
+See [BusTracker-sim](BusTracker-sim/README.md) for the schema, initialization data, workload generator, archived SQL and replay instructions.
+
 The downstream study follows the workflow below:
 
 1. Construct the BusTracker-sim workload.
@@ -235,10 +238,4 @@ This repository compares against multiple forecasting methods, with adaptations 
 
 This project is licensed under the MIT License.
 
-Copyright (c) 2025–2026 QuadraFormer+ Authors.
-
-See [LICENSE](LICENSE) for details.
-
-```
-Copyright (c) 2025–2026 QuadraFormer+ Authors
-```
+See [LICENSE](LICENSE) for the license text and copyright notice.

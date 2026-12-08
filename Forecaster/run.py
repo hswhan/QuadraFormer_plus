@@ -415,8 +415,8 @@ config = {
     "all_col":'True',           #  [True, Flase]
     "less":'Flase',              #  [True, Flase]
     "QPS":"Flase",           #  [True, Flase]
-    "window_size": 16,
-    "prediction_length": 16,
+    "window_size": 32,
+    "prediction_length": 32,
     "batch_size": 64,
     "learning_rate": 2e-4,      #2e-4  SDSS 1E-3
     "early_stopping": 1e-3,

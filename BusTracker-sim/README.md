@@ -14,12 +14,23 @@ index recommendation case study in QuadraFormer+.
 
 ## 1. Database initialization
 
-Use PostgreSQL 13.20 on Ubuntu 20.04 with [HypoPG](https://github.com/HypoPG/hypopg)
+Use PostgreSQL 13.20 on Ubuntu 20.04 with [HypoPG 1.4.1](https://github.com/HypoPG/hypopg/releases/tag/1.4.1)
 and [Dexter](https://github.com/ankane/dexter) installed. Follow their installation
 instructions for the database extension and command-line tool. Run the commands
 from this directory using a PostgreSQL administrator with access to the `postgres`
 role. Use a new disposable database; the schema script contains `DROP SCHEMA`
 statements. Configure authentication outside this repository.
+
+For this public setup, install HypoPG 1.4.1, following the bundled Dexter instructions. With the PostgreSQL 13 development headers and build tools installed, run:
+
+```bash
+curl -L https://github.com/HypoPG/hypopg/archive/1.4.1.tar.gz | tar xz
+cd hypopg-1.4.1
+make PG_CONFIG=/usr/lib/postgresql/13/bin/pg_config
+sudo make PG_CONFIG=/usr/lib/postgresql/13/bin/pg_config install
+```
+
+Return to the `BusTracker-sim` directory before initializing the database.
 
 ```bash
 export PGDATABASE=bustracker_sim_repro
