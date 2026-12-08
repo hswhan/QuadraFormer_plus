@@ -82,15 +82,23 @@ The exact installed Dexter and HypoPG versions on the original replay host remai
 
 ## 🚀 Quick Start
 
-All configuration options are defined in `run.py` under the `config = { ... }` section.
+All configuration options are defined in `Forecaster/run.py` under the `config = { ... }` section. Run the commands below from the repository root.
 
-To run training, evaluation, or forecasting:
+To check model construction on CPU without data or checkpoints:
 
 ```bash
-python run.py
+python -m Forecaster.run --check-model
 ```
 
-This will execute QuadraFormer+ using the built-in configuration.
+`QuadraFormer` constructs the original `AMS` block. `QuadraFormer_star` (QuadraFormer+) constructs `AMS_new`: its default scale candidates are 1 through 16, with `extractor_tau=1.0` and `dilation_temperature=1.0`. Set `patch_d_min` and `patch_d_max` for a contiguous range, or set `dilation_candidates` to a strictly increasing list to override that range.
+
+With the configured dataset/window files and matching checkpoints in place, run the selected mode:
+
+```bash
+python -m Forecaster.run
+```
+
+The default is test mode. It requires the matching training and test window arrays (including training arrays for scaler fitting), query metadata for query workloads, and interval arrays when an interval is requested. Supply checkpoints that match the model architecture, input dimension, window, and horizon in `Forecaster/saved_models/`. A checkpoint from the previous initialization may not match these model definitions. This code alignment does not supply missing arrays or checkpoint files.
 
 ---
 
