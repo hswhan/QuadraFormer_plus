@@ -6,9 +6,10 @@ import torch
 import torch.nn as nn
 from torch.distributions.normal import Normal
 import numpy as np
+from Forecaster.layers.AMS import AMS
 from Forecaster.layers.AMS_new import AMS_new
-from layers.Layer import WeightGenerator, CustomLinear
-from layers.RevIN import RevIN
+from Forecaster.layers.Layer import WeightGenerator, CustomLinear
+from Forecaster.layers.RevIN import RevIN
 from functools import reduce
 from operator import mul
 from statsmodels.tsa.arima.model import ARIMA
@@ -47,11 +48,11 @@ class QuadraFormer(nn.Module):
 
         self.start_fc = nn.Linear(in_features=1, out_features=self.d_model)
         self.AMS_lists = nn.ModuleList()
-        self.device = torch.device('cuda:0')
+        self.device = torch.device(params.get('device', 'cuda:0'))
 
         for num in range(self.layer_nums):
             self.AMS_lists.append(
-                AMS_new(self.seq_len, self.seq_len, self.num_experts_list[num], self.device, k=self.k,
+                AMS(self.seq_len, self.seq_len, self.num_experts_list[num], self.device, k=self.k,
                     num_nodes=self.num_nodes, patch_size=self.patch_size_list[num], noisy_gating=True,
                     d_model=self.d_model, d_ff=self.d_ff, layer_number= num + 1,
                     residual_connection=self.residual_connection, batch_norm=self.batch_norm))
@@ -84,6 +85,10 @@ class QuadraFormer_star(nn.Module):
         'num_layers': 3,
         'prediction_length': 16,
         'window_size': 16,
+        'dilation_candidates': tuple(range(1, 17)),
+        'dilation_temperature': 1.0,
+        'extractor_tau': 1.0,
+        'adaptive_patch': True,
     }
     def __init__(self, **kwargs):
         params = {**self.default_model_params, **kwargs}
@@ -120,14 +125,19 @@ class QuadraFormer_star(nn.Module):
 
         # AMS模块初始化
         self.AMS_lists = nn.ModuleList()
-        self.device = torch.device('cuda:0')  # 默认使用gpu 0
+        self.device = torch.device(params.get('device', 'cuda:0'))
 
         for num in range(self.layer_nums):
             self.AMS_lists.append(
                 AMS_new(self.seq_len, self.seq_len, self.num_experts_list[num], self.device, k=self.k,
                     num_nodes=self.num_nodes, patch_size=self.patch_size_list[num], noisy_gating=True,
                     d_model=self.d_model, d_ff=self.d_ff, layer_number= num + 1,
-                    residual_connection=self.residual_connection, batch_norm=self.batch_norm))
+                    residual_connection=self.residual_connection, batch_norm=self.batch_norm,
+                    adaptive_candidates=params['dilation_candidates'],
+                    adaptive_temperature=params['dilation_temperature'],
+                    adaptive_use_dilated_conv=False,
+                    extractor_tau=params['extractor_tau'],
+                    adaptive_patch=params['adaptive_patch']))
         # self.projections = nn.Sequential(
         #     nn.Conv1d(in_channels=self.seq_len, out_channels=self.pre_len, kernel_size=1),
         #     nn.ReLU(),
@@ -177,7 +187,7 @@ import torch
 import torch.nn as nn
 from Forecaster.layers.QuadraLayer import QuadraLayer
 from Forecaster.layers.AMS_new import AMS_new
-from layers.RevIN import RevIN
+from Forecaster.layers.RevIN import RevIN
 
 # No-op cross attention module
 class NoOpCrossAttention(nn.Module):
@@ -411,7 +421,7 @@ class QuadraFormer_woa(nn.Module):
 
 from Forecaster.layers.QuadraLayer import SparseScaledDotProductAttention, ScaledDotProductAttention
 
-from layers.QuadraLayer import SparseScaledDotProductAttention, ScaledDotProductAttention
+from Forecaster.layers.QuadraLayer import SparseScaledDotProductAttention, ScaledDotProductAttention
 
 def _replace_sparse(module):
     for name, child in module.named_children():

@@ -1,3 +1,4 @@
+import argparse
 import logging
 import torch
 import pandas as pd
@@ -12,9 +13,9 @@ import torch.nn as nn
 from sklearn.multioutput import MultiOutputRegressor
 from sklearn.ensemble import RandomForestRegressor, HistGradientBoostingRegressor
 from sklearn.preprocessing import StandardScaler
-from data_loader import load_data, create_windows
-from metrics_evaluation import calculate_metrics
-from model import *
+from Forecaster.data_loader import load_data, create_windows
+from Forecaster.metrics_evaluation import calculate_metrics
+from Forecaster.model import *
 from datetime import datetime
 from joblib import dump, load
 from torch.optim import AdamW
@@ -22,6 +23,9 @@ from torch.optim import lr_scheduler
 from statsmodels.tsa.arima.model import ARIMAResults
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
+
+logger = logging.getLogger(__name__)
+MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_models")
 
 import torch
 print(torch.__file__)
@@ -63,6 +67,23 @@ class Forecaster:
             'window_size': self.config['window_size'],
             'prediction_length': self.config['prediction_length']
         }
+        if model_type in ('QuadraFormer', 'QuadraFormer_star'):
+            model_params['device'] = self.device
+        if model_type == 'QuadraFormer_star':
+            candidates = self.config.get('dilation_candidates')
+            if candidates is None:
+                lower = int(self.config.get('patch_d_min', 1))
+                upper = int(self.config.get('patch_d_max', 16))
+                candidates = tuple(range(lower, upper + 1))
+            adaptive_patch = self.config.get('adaptive_patch', True)
+            if isinstance(adaptive_patch, str):
+                adaptive_patch = adaptive_patch.strip().lower() == 'true'
+            model_params.update(
+                dilation_candidates=candidates,
+                dilation_temperature=self.config.get('dilation_temperature', 1.0),
+                extractor_tau=self.config.get('extractor_tau', 1.0),
+                adaptive_patch=adaptive_patch,
+            )
         self.model = model_class(**model_params)
         self.model.to(self.device)
         self.model_type = 'torch'
@@ -75,7 +96,7 @@ class Forecaster:
             f"• Pre Length：{self.config['prediction_length']:>9}"
         )
     def load_model(self):
-        save_dir = "saved_models"
+        save_dir = MODEL_DIR
         model_path = os.path.join(
             save_dir,
             f"{self.config['data_set']}_{self.config['model_type']}_{self.config['window_size']}_{self.config['prediction_length']}.pth"
@@ -162,7 +183,7 @@ class Forecaster:
             def forward(self, pred, target):
                 return torch.mean(torch.sqrt((pred - target) ** 2 + self.eps ** 2))
         criterion = CharbonnierLoss(eps=1e-6)
-        save_dir = "saved_models"
+        save_dir = MODEL_DIR
         os.makedirs(save_dir, exist_ok=True)
         for epoch in tqdm(range(self.config['epochs']), desc="Epoch Progress"):
             self.model.train()
@@ -387,7 +408,7 @@ config = {
     "mode":"test",             #[train,test,forecast]
     "interval":1,             #[None,1,6,12,24]qps:48
     "data_set":"SDSS",          #[SDSS,tiramisu,tiramisu-sim,alibaba]
-    "data_path": "processed\\SDSS\\0.1sampling",  # Data path[0.1sampling]
+    "data_path": "processed/SDSS/0.1sampling",  # Relative to the repository root
     "data_type": "hyper",          #[hyper,sql,resource]
     "model_type": "QuadraFormer_star",      #[HistoryMean,QB5000,WFGAN,Stacked_LSTM,Transformer,PathFormer,QuadraFormer,QuadraFormer_star]
     "processed":"True",         #  [True, Flase]
@@ -406,10 +427,30 @@ config = {
     "adaptive_patch": "true",
     "patch_d_min": 1,
     "patch_d_max": 16,
+    "dilation_temperature": 1.0,
+    "extractor_tau": 1.0,
     "embed_variant": "gnn",     # ['gnn','rand','avgw2v']
 }
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check-model", action="store_true",
+                        help="Instantiate both model variants on CPU without loading data or weights.")
+    args = parser.parse_args()
+    if args.check_model:
+        for name in ("QuadraFormer", "QuadraFormer_star"):
+            checker = Forecaster(dict(config, model_type=name, input_dim=303, output_dim=303))
+            checker.device = torch.device("cpu")
+            checker.build_model(None)
+            blocks = [type(block).__name__ for block in checker.model.AMS_lists]
+            candidates = [expert.d_candidates.tolist()
+                          for block in checker.model.AMS_lists
+                          for expert in getattr(block, "extractors", ())]
+            tau = [block.extractor_tau for block in checker.model.AMS_lists
+                   if hasattr(block, "extractor_tau")]
+            print(f"{name}: blocks={blocks}, candidates={candidates}, extractor_tau={tau}")
+        raise SystemExit(0)
+
     torch.set_num_threads(max(1, os.cpu_count() // 2))
     torch.backends.cudnn.benchmark = True
     log_dir = "logs/"
