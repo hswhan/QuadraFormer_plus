@@ -32,7 +32,9 @@ class AMS_new(nn.Module):
                  eps_var: float = 1e-4,
                  extractor_tau: float = 0.0,
                  debug=False,
-                 adaptive_patch: bool = True):
+                 adaptive_patch: bool = True,
+                 adaptive_candidates=None,
+                 adaptive_temperature: float = 1.0):
         super(AMS_new, self).__init__()
         self.num_experts = num_experts
         self.output_size = output_size
@@ -85,6 +87,8 @@ class AMS_new(nn.Module):
                     d_min=adaptive_d_min,
                     d_max=adaptive_d_max,
                     use_dilated_conv=adaptive_use_dilated_conv,
+                    candidates=adaptive_candidates,
+                    temperature=adaptive_temperature,
                 ) for _ in range(self.num_experts)
             ])
         else:

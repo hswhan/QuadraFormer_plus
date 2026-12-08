@@ -15,24 +15,36 @@ class LearnableDilationExpert(nn.Module):
         use_dilated_conv: bool = False,
         temperature: float = 1.0,
         hard_select: bool = True,
+        candidates=None,
     ):
         super().__init__()
 
         assert in_channels == out_channels,  "require in_channels == out_channels"
         assert d_min >= 1 and d_max >= d_min
 
+        if candidates is None:
+            candidate_values = list(range(int(d_min), int(d_max) + 1))
+        else:
+            candidate_values = [int(value) for value in candidates]
+            if not candidate_values or any(value < 1 for value in candidate_values):
+                raise ValueError("dilation candidates must be nonempty and positive")
+            if candidate_values != sorted(set(candidate_values)):
+                raise ValueError("dilation candidates must be strictly increasing")
+        if temperature <= 0:
+            raise ValueError("dilation temperature must be positive")
+
         self.in_channels = in_channels
         self.out_channels = out_channels
         self.kernel_size = kernel_size
-        self.d_min = int(d_min)
-        self.d_max = int(d_max)
+        self.d_min = min(candidate_values)
+        self.d_max = max(candidate_values)
         self.use_dilated_conv = bool(use_dilated_conv)
         self.temperature = float(temperature)
         self.hard_select = bool(hard_select)
 
-        candidates = torch.arange(self.d_min, self.d_max + 1, dtype=torch.long)
-        self.register_buffer("d_candidates", candidates)
-        num_candidates = len(candidates)
+        candidate_tensor = torch.tensor(candidate_values, dtype=torch.long)
+        self.register_buffer("d_candidates", candidate_tensor)
+        num_candidates = len(candidate_values)
 
         self.scale_logits = nn.Parameter(0.01 * torch.randn(num_candidates))
 

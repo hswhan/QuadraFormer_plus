@@ -3,7 +3,7 @@ import torch
 import torch.nn as nn
 from torch.nn import init
 import torch.nn.functional as F
-from layers.Embedding import *
+from Forecaster.layers.Embedding import *
 
 import torch
 import torch.nn as nn
@@ -545,8 +545,10 @@ class WeightGenerator(nn.Module):
         self.factorized = factorized
         self.out_dim = out_dim
         if self.factorized:
-            # self.memory = nn.Parameter(torch.randn(num_nodes, mem_dim), requires_grad=True).to('cpu')
-            self.memory = nn.Parameter(torch.randn(num_nodes, mem_dim), requires_grad=True).to('cuda:0')
+            # Preserve the original non-optimizer, non-checkpointed tensor,
+            # but let it follow the model device instead of requiring CUDA:0.
+            self.register_buffer("memory", torch.randn(num_nodes, mem_dim, requires_grad=True),
+                                 persistent=False)
             self.generator = self.generator = nn.Sequential(*[
                 nn.Linear(mem_dim, 64),
                 nn.Tanh(),
