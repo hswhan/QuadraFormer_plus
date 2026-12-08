@@ -98,11 +98,11 @@ With the configured dataset/window files and matching checkpoints in place, run 
 python -m Forecaster.run
 ```
 
-The default is test mode. It requires the matching training and test window arrays (including training arrays for scaler fitting), query metadata for query workloads, and interval arrays when an interval is requested. Supply checkpoints that match the model architecture, input dimension, window, and horizon in `Forecaster/saved_models/`. A checkpoint from the previous initialization may not match these model definitions. This code alignment does not supply missing arrays or checkpoint files.
+The default is test mode. It requires the matching training and test window arrays (including training arrays for scaler fitting), query metadata for query workloads, and interval arrays when an interval is requested. Supply checkpoints that match the model architecture, input dimension, window, and horizon in `Forecaster/saved_models/`.
 
 ---
 
-## ⚙️ Example Config (`run.py`)
+## ⚙️ Example Config (`Forecaster/run.py`)
 
 The following configuration illustrates the main options available in QuadraFormer+. Experimental settings should be adjusted according to the target dataset and forecasting task.
 
@@ -111,14 +111,10 @@ config = {
     "mode": "test",             # [train, test, forecast]
     "interval": 1,              # [None, 1, 6, 12, 24]; QPS: 48
     "data_set": "SDSS",         # [SDSS, tiramisu, tiramisu-sim, alibaba]
-    "data_path": r"processed\SDSS\0.1sampling",
+    "data_path": "processed/SDSS/0.1sampling",
     "data_type": "hyper",       # [hyper, sql, resource]
 
     "model_type": "QuadraFormer_star",
-    # Other options:
-    # [HistoryMean, QB5000, WFGAN, Stacked_LSTM, Transformer,
-    #  PathFormer, QuadraFormer, QuadraFormer_star]
-    #  NaiveRepeat, ARIMAModel, RandomForest
 
     "processed": "True",
     "all_col": "True",
@@ -160,9 +156,9 @@ config = {
 | `Forecaster/util/` | Utilities and time features |
 | `Forecaster/saved_models/` | Model checkpoints |
 | `processed/` | Preprocessed dataset directory |
-| `run.py` | Main execution script |
+| `Forecaster/run.py` | Main execution script |
 | `requirements.txt` | Pinned Python dependencies |
-| `README.md` | Installation and reproduction instructions |
+| `readme.md` | Installation and reproduction instructions |
 
 ---
 
@@ -192,7 +188,7 @@ To reproduce the forecasting experiments:
 
 1. Install the pinned dependencies.
 2. Prepare the corresponding workload dataset.
-3. Configure the dataset, model, historical window, prediction horizon, and experimental settings in `run.py`.
+3. Configure the dataset, model, historical window, prediction horizon, and experimental settings in `Forecaster/run.py`.
 4. Run training or evaluation using the corresponding execution mode.
 5. Evaluate predictions using the provided metric implementation.
 
