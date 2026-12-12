@@ -88,9 +88,7 @@ runs. Keep the workload and database contents fixed across conditions.
 
 This example reproduces the archive-based Oracle comparison procedure. The
 5,690-statement archive is the source workload, not a verified copy of the
-timed Table 10 query sequence. The original timed subset, replay client and
-forecast-specific advisor inputs are not distributed in this directory.
-The example therefore does not reproduce the exact Table 10 measurements.
+timed Table 10 query sequence. The example therefore does not reproduce the exact Table 10 measurements.
 
 ## 3. Synthetic data and parameter generation
 
